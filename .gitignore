@@ -1,0 +1,9 @@
+.gradle/
+app/src/main/assets/*.tsv
+build/
+local.properties
+.idea/
+*.iml
+*.jks
+*.keystore
+keystore*.txt
