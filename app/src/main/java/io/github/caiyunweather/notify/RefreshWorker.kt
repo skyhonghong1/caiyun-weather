@@ -28,6 +28,7 @@ import java.util.concurrent.TimeUnit
 class RefreshWorker(context: Context, params: WorkerParameters) : CoroutineWorker(context, params) {
     override suspend fun doWork(): Result {
         val repository = Repository(applicationContext)
+        if (repository.store.intervalHours == 0) return Result.success()
         val location = repository.store.current ?: return Result.success()
         // No immediate retry: every attempt costs one call of the user's quota.
         val snapshot = runCatching { repository.refresh(location) }.getOrNull() ?: return Result.success()
@@ -87,7 +88,7 @@ class RefreshWorker(context: Context, params: WorkerParameters) : CoroutineWorke
         fun schedule(context: Context) {
             val store = Repository(context).store
             val manager = WorkManager.getInstance(context)
-            if (!store.notify && !WeatherWidget.exists(context)) {
+            if (store.intervalHours == 0 || (!store.notify && !WeatherWidget.exists(context))) {
                 manager.cancelUniqueWork(NAME)
                 return
             }

@@ -27,6 +27,7 @@ class Repository(private val context: Context) {
         val token = store.token
         if (token.isEmpty()) throw ApiException("请先在设置中填写彩云 Token")
         val units = store.units
+        store.countCall()
         val body = CaiyunApi.fetch(token, location.lon, location.lat, units)
         val weather = Parser.parse(body, units)
         file(location, units).writeText(body)

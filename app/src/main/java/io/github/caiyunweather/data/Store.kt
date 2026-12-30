@@ -4,6 +4,10 @@ import android.content.Context
 import android.security.keystore.KeyGenParameterSpec
 import android.security.keystore.KeyProperties
 import android.util.Base64
+import io.github.caiyunweather.core.Entry
+import io.github.caiyunweather.core.Layout
+import io.github.caiyunweather.core.Metric
+import io.github.caiyunweather.core.Module
 import io.github.caiyunweather.core.Units
 import org.json.JSONArray
 import org.json.JSONObject
@@ -47,9 +51,29 @@ class Store(context: Context) {
         get() = prefs.getInt("theme", 0)
         set(value) = prefs.edit().putInt("theme", value).apply()
 
+    /** Hours between background refreshes; 0 means refresh by hand only. */
     var intervalHours: Int
-        get() = prefs.getInt("interval", 3)
+        get() = prefs.getInt("interval", 0)
         set(value) = prefs.edit().putInt("interval", value).apply()
+
+    var modules: List<Entry<Module>>
+        get() = Layout.decode(prefs.getString("modules", null), Module.values().toList())
+        set(value) = prefs.edit().putString("modules", Layout.encode(value)).apply()
+
+    var metrics: List<Entry<Metric>>
+        get() = Layout.decode(prefs.getString("metrics", null), Metric.values().toList())
+        set(value) = prefs.edit().putString("metrics", Layout.encode(value)).apply()
+
+    /** Refreshes made by this app today; each one costs one API call. */
+    val callsToday: Int
+        get() = if (prefs.getString("callDay", null) == today()) prefs.getInt("calls", 0) else 0
+
+    fun countCall() {
+        val count = callsToday + 1
+        prefs.edit().putString("callDay", today()).putInt("calls", count).apply()
+    }
+
+    private fun today() = java.text.SimpleDateFormat("yyyy-MM-dd", java.util.Locale.US).format(java.util.Date())
 
     var notify: Boolean
         get() = prefs.getBoolean("notify", false)

@@ -88,7 +88,7 @@ private fun <T> Choice(title: String, options: List<Pair<T, String>>, selected: 
 }
 
 @Composable
-fun SettingsScreen(model: MainViewModel) {
+fun SettingsScreen(model: MainViewModel, editLayout: () -> Unit) {
     var token by remember { mutableStateOf(model.token()) }
     var visible by remember { mutableStateOf(false) }
     val notifications = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) {
@@ -108,19 +108,32 @@ fun SettingsScreen(model: MainViewModel) {
             "在 platform.caiyunapp.com 注册后获取。Token 只加密保存在本机。",
             style = MaterialTheme.typography.bodySmall,
         )
+        OutlinedButton(onClick = editLayout, Modifier.fillMaxWidth().padding(top = 16.dp)) {
+            Text("首页显示与排序")
+        }
         Choice("单位", Units.entries.map { it to it.title }, model.units, model::changeUnits)
         Choice("外观", listOf(0 to "跟随系统", 1 to "浅色", 2 to "深色"), model.theme, model::changeTheme)
-        Choice("后台刷新间隔", listOf(1, 3, 6, 12).map { it to "$it 小时" }, model.interval, model::changeInterval)
+        Choice(
+            "自动刷新",
+            listOf(0 to "不刷新") + listOf(1, 3, 6, 12).map { it to "$it 小时" },
+            model.interval, model::changeInterval,
+        )
+        Text(
+            if (model.interval == 0) "只在点刷新、定位、首次打开某地点或测试 Token 时请求。"
+            else "按间隔后台刷新；打开应用时数据超过 10 分钟也会刷新。",
+            style = MaterialTheme.typography.bodySmall,
+        )
+        Text("今天本应用已请求 ${model.calls} 次（每次消耗 1 次额度）", style = MaterialTheme.typography.bodySmall)
         Row(Modifier.padding(top = 16.dp), verticalAlignment = Alignment.CenterVertically) {
             Text("降雨和预警通知", Modifier.weight(1f))
-            Switch(model.notify, { on ->
+            Switch(model.notify && model.interval != 0, enabled = model.interval != 0, onCheckedChange = { on ->
                 if (on && Build.VERSION.SDK_INT >= 33) notifications.launch(Manifest.permission.POST_NOTIFICATIONS)
                 else model.changeNotify(on)
             })
         }
         Text(
-            "开启通知或添加小部件后才会后台请求，每次消耗 1 次调用额度。系统可能延迟或阻止后台任务，" +
-                "请勿将本应用作为灾害预警渠道。使用 GPS 地点时，后台沿用上次打开应用时的位置。",
+            "通知需要先开启自动刷新。系统可能延迟或阻止后台任务，请勿将本应用作为灾害预警渠道。" +
+                "使用 GPS 地点时，后台沿用上次打开应用时的位置。",
             style = MaterialTheme.typography.bodySmall,
         )
         Text(

@@ -45,7 +45,7 @@ class WeatherWidget : AppWidgetProvider() {
             views.setTextViewText(
                 R.id.widget_detail,
                 if (snapshot == null) "打开应用获取天气" else {
-                    val time = SimpleDateFormat("HH:mm", Locale.CHINA).format(Date(snapshot.fetchedAt))
+                    val time = SimpleDateFormat("MM-dd HH:mm", Locale.CHINA).format(Date(snapshot.fetchedAt))
                     "${Text.sky(now?.skycon)}  ${Text.num(today?.min)}° / ${Text.num(today?.max)}°  $time 更新"
                 }
             )

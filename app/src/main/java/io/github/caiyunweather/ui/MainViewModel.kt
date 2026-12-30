@@ -7,6 +7,9 @@ import androidx.compose.runtime.setValue
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import io.github.caiyunweather.core.ApiException
+import io.github.caiyunweather.core.Entry
+import io.github.caiyunweather.core.Metric
+import io.github.caiyunweather.core.Module
 import io.github.caiyunweather.core.Place
 import io.github.caiyunweather.core.Units
 import io.github.caiyunweather.data.Location
@@ -42,6 +45,12 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         private set
     var notify by mutableStateOf(store.notify)
         private set
+    var modules by mutableStateOf(store.modules)
+        private set
+    var metrics by mutableStateOf(store.metrics)
+        private set
+    var calls by mutableStateOf(store.callsToday)
+        private set
     var hasToken by mutableStateOf(store.token.isNotEmpty())
         private set
     var results by mutableStateOf(emptyList<Place>())
@@ -50,10 +59,12 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     fun token() = store.token
     fun hasLocationPermission() = locator.hasPermission()
 
-    /** Called on every return to the app; only calls the API when the data is older than 10 minutes. */
+    /** On return to the app. In manual mode it never calls the API. */
     fun onResume() {
         // The background worker may have fetched newer data already.
         location?.let(repository::cached)?.let { snapshot = it }
+        calls = store.callsToday
+        if (interval == 0) return
         val old = snapshot?.let { System.currentTimeMillis() - it.fetchedAt > 10 * 60_000 } ?: true
         if (old && hasToken && !loading && location != null) refresh()
     }
@@ -67,7 +78,14 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
 
     fun select(target: Location) {
         choose(target)
-        start { load(target) }
+        // In manual mode a place that already has data is shown without a new call.
+        if (interval == 0 && snapshot != null) {
+            job?.cancel()
+            loading = false
+            message = null
+        } else {
+            start { load(target) }
+        }
     }
 
     private fun choose(target: Location) {
@@ -117,7 +135,11 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
             message = "请先在设置中填写彩云 Token"
             return
         }
-        snapshot = repository.refresh(target)
+        try {
+            snapshot = repository.refresh(target)
+        } finally {
+            calls = store.callsToday
+        }
         WeatherWidget.update(getApplication())
     }
 
@@ -174,6 +196,16 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         store.intervalHours = value
         interval = value
         RefreshWorker.schedule(getApplication())
+    }
+
+    fun changeModules(value: List<Entry<Module>>) {
+        store.modules = value
+        modules = value
+    }
+
+    fun changeMetrics(value: List<Entry<Metric>>) {
+        store.metrics = value
+        metrics = value
     }
 
     fun changeNotify(value: Boolean) {

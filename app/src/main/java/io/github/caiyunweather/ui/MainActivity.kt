@@ -9,8 +9,6 @@ import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
-import androidx.compose.runtime.SideEffect
-import androidx.core.view.WindowCompat
 import io.github.caiyunweather.notify.RefreshWorker
 
 class MainActivity : ComponentActivity() {
@@ -26,14 +24,8 @@ class MainActivity : ComponentActivity() {
                 2 -> true
                 else -> isSystemInDarkTheme()
             }
-            SideEffect {
-                WindowCompat.getInsetsController(window, window.decorView).apply {
-                    isAppearanceLightStatusBars = !dark
-                    isAppearanceLightNavigationBars = !dark
-                }
-            }
             MaterialTheme(colorScheme = if (dark) darkColorScheme() else lightColorScheme()) {
-                AppScreen(model)
+                AppScreen(model, dark)
             }
         }
     }
